@@ -1,6 +1,6 @@
 import { waitForAuth } from "./firebase.js";
 // Flask backend address.
-const API_BASE_URL = "http://127.0.0.1:5000";
+const API_BASE_URL = "https://phishguard-ai-backend-slaj.onrender.com";
 const dnsForm = document.getElementById("dnsForm");
 const urlInput = document.getElementById("urlInput");
 const analyzeBtn = document.getElementById("analyzeBtn");

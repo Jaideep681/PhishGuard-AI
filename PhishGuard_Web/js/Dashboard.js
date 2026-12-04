@@ -1,5 +1,5 @@
 import { auth, waitForAuth } from "./firebase.js";
-const API_BASE = "http://127.0.0.1:5000";
+const API_BASE = "https://phishguard-ai-backend-slaj.onrender.com";
 const userEmail = document.getElementById("userEmail");
 const historyMessage = document.getElementById("historyMessage");
 
