@@ -1,6 +1,7 @@
 import os
 import re
 import sys
+import json
 import smtplib
 import tempfile
 from pathlib import Path
@@ -26,19 +27,41 @@ load_dotenv(ENV_FILE, override=False)
 if str(DATA_DIR) not in sys.path:
     sys.path.insert(0, str(DATA_DIR))
 
-""" FIREBASE ADMIN SDK CREDENTIALS
- Local development uses the existing JSON file.
- Production can provide a different path through FIREBASE_CREDENTIALS."""
-firebase_key_value = os.getenv(
-    "FIREBASE_SERVICE_ACCOUNT_PATH",
-    "phishguard-ai-2ba75-firebase-adminsdk-fbsvc-bc54c13171.json"
-)
 
-FIREBASE_KEY_PATH = Path(firebase_key_value).expanduser()
+# FIREBASE ADMIN SDK CREDENTIALS
+firebase_json = os.getenv("FIREBASE_SERVICE_ACCOUNT_JSON")
+firebase_key_value = os.getenv("FIREBASE_SERVICE_ACCOUNT_PATH")
+if not firebase_admin._apps:
+    if firebase_json:
+        # Production: credentials supplied through environment variable.
+        try:
+            service_account_info = json.loads(firebase_json)
+        except json.JSONDecodeError as error:
+            raise ValueError(
+                "FIREBASE_SERVICE_ACCOUNT_JSON is not valid JSON."
+            ) from error
 
-# Resolve relative paths from Flask_App.
-if not FIREBASE_KEY_PATH.is_absolute():
-    FIREBASE_KEY_PATH = FLASK_DIR / FIREBASE_KEY_PATH
+        firebase_credential = credentials.Certificate(
+            service_account_info
+        )
+
+    else:
+        # Local development: use the existing JSON file.
+        if not firebase_key_value:
+            firebase_key_value = (
+                "phishguard-ai-2ba75-firebase-adminsdk-fbsvc-bc54c13171.json"
+            )
+        firebase_key_path = Path(firebase_key_value).expanduser()
+        if not firebase_key_path.is_absolute():
+            firebase_key_path = FLASK_DIR / firebase_key_path
+        if not firebase_key_path.is_file():
+            raise FileNotFoundError(
+                f"Firebase service account key not found: {firebase_key_path}"
+            )
+        firebase_credential = credentials.Certificate(
+            str(firebase_key_path)
+        )
+    firebase_admin.initialize_app(firebase_credential)
 
 # FLASK CONFIGURATION
 app = Flask(__name__)
@@ -54,25 +77,13 @@ CORS(
             "origins": [
                 frontend_origin,
                 "http://localhost:5500",
-                "http://127.0.0.1:5500",
-                "https://your-project.vercel.app",
-                "https://fkjqlc5w-5500.inc1.devtunnels.ms/"
+                "http://127.0.0.1:5500"
             ]
         }
     },
     methods=["GET", "POST", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization"]
 )
-
-# FIREBASE ADMIN INITIALIZATION
-if not FIREBASE_KEY_PATH.is_file():
-    raise FileNotFoundError(
-        f"Firebase service account key was not found: {FIREBASE_KEY_PATH}"
-    )
-
-if not firebase_admin._apps:
-    firebase_credential = credentials.Certificate(str(FIREBASE_KEY_PATH))
-    firebase_admin.initialize_app(firebase_credential)
 
 # IMPORT EXISTING PROJECT MODULES
 from scan_service_analysis import get_scan_service

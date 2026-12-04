@@ -12,6 +12,7 @@ Data/Credentials.env
 !.env.example
 
 # Python cache
+.pytest_cache/
 __pycache__/
 *.py[cod]
 

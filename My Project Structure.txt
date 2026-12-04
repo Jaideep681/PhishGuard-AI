@@ -1,5 +1,6 @@
 (venv_linux) jaideep@LAPTOP-MPGHHL52:/mnt/c/Users/Jaideep/Desktop/YMCA COLLEGE BCA/MINOR PROJECT/PhishGuard AI$ ls
-Data  Flask_App  Notebooks  PhishGuard_Web  Phish_Trained_Model  phiusiil+phishing+url+dataset  .gitignore
+ Data        'My Project Structure.txt'   PhishGuard_Web        README.md
+ Flask_App   Notebooks                    Phish_Trained_Model   phiusiil+phishing+url+dataset
 (venv_linux) jaideep@LAPTOP-MPGHHL52:/mnt/c/Users/Jaideep/Desktop/YMCA COLLEGE BCA/MINOR PROJECT/PhishGuard AI$ ls Data
 Create_scan_history_table.sql                  four_feature_extractor.py    six_feature_extractor.py
 Credentials.env                                generate_qr.py               test_env.py

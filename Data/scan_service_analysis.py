@@ -35,12 +35,12 @@ class ScanService:
         if feature_extractor is None or reference_extractor is None:
             from master_feature_extractor import (
                 extract_all_features,
-                reference_extractor as master_reference_extractor,
+                get_reference_extractor
             )
             if feature_extractor is None:
                 feature_extractor = extract_all_features
             if reference_extractor is None:
-                reference_extractor = master_reference_extractor
+                reference_extractor = get_reference_extractor()
         if history_manager is None:
             import scan_analysis as history_manager
         self.predictor = predictor
@@ -54,7 +54,9 @@ class ScanService:
             1: "Phishing",
             0: "Legitimate"
         }
-
+        '''# Keep numeric classes until the dataset mapping is verified.
+        self.class_labels = class_labels or {}'''
+        
     @staticmethod
     def validate_url(url: str) -> str:
         if not isinstance(url, str):

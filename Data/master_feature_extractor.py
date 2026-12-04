@@ -48,10 +48,20 @@ ORIGINAL_FEATURES = {
 }
 
 #Initializing the reference extractor
+# Reference extractor is initialized only when first required.
 LEGITIMATE_LABEL = 1
-reference_extractor = ReferenceDataExtractor(
-    legitimate_label=LEGITIMATE_LABEL
-)
+_reference_extractor = None
+
+
+def get_reference_extractor():
+    global _reference_extractor
+
+    if _reference_extractor is None:
+        _reference_extractor = ReferenceDataExtractor(
+            legitimate_label=LEGITIMATE_LABEL
+        )
+
+    return _reference_extractor
 
 def extract_all_features(url, reference_data=None):
     all_features = {}
@@ -125,16 +135,19 @@ def audit_features(features):
 # Testing
 if __name__ == "__main__":
     test_url = input("Enter URL: ").strip()
-    # Extract reference-dependent features from MySQL
-    reference_data = reference_extractor.extract(test_url)
 
-    # Extract all features
+    reference_data = get_reference_extractor().extract(test_url)
+
     features = extract_all_features(
         test_url,
         reference_data=reference_data
     )
+
     print("\nPHISHGUARD AI - MASTER FEATURE EXTRACTION")
     print("=" * 50)
+
     for name, value in features.items():
         print(f"{name}: {value}")
+
     print("\nTotal extracted features:", len(features))
+    audit_features(features)
