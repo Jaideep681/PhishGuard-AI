@@ -2,11 +2,10 @@ import os
 import re
 import sys
 import json
-import smtplib
+import resend
 import tempfile
 from pathlib import Path
 from functools import wraps
-from email.message import EmailMessage
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 from dotenv import load_dotenv
@@ -396,42 +395,52 @@ def contact_message():
             "success": False,
             "message": "Please enter a valid email address."
         }), 400
-    smtp_host = os.getenv("SMTP_HOST")
-    smtp_port = int(os.getenv("SMTP_PORT", "587"))
-    smtp_email = os.getenv("SMTP_EMAIL")
-    smtp_password = os.getenv("SMTP_APP_PASSWORD")
+    
+    # Resend configuration
+    resend_api_key = os.getenv("RESEND_API_KEY")
+    sender_address = os.getenv(
+        "RESEND_FROM_EMAIL",
+        "onboarding@resend.dev"
+    )
     receiver_email = os.getenv("CONTACT_RECEIVER_EMAIL")
-    if not all([smtp_host, smtp_email, smtp_password, receiver_email]):
+
+    if not all([resend_api_key, sender_address, receiver_email]):
         app.logger.error("Contact email configuration is incomplete.")
         return jsonify({
             "success": False,
             "message": "Email service is temporarily unavailable."
         }), 503
-    email_message = EmailMessage()
-    email_message["Subject"] = f"PhishGuard AI Contact: {subject}"
-    email_message["From"] = smtp_email
-    email_message["To"] = receiver_email
-    email_message["Reply-To"] = sender_email
-    email_message.set_content(
-        f"""New Contact Us submission - PhishGuard AI
+
+    email_content = f"""
+    New Contact Us submission - PhishGuard AI
         Name: {name}
         Email: {sender_email}
         Subject: {subject}
         Message: {message}
-        """
-    )
+    """
+
     try:
-        with smtplib.SMTP(smtp_host, smtp_port, timeout=15) as server:
-            server.ehlo()
-            server.starttls()
-            server.ehlo()
-            server.login(smtp_email, smtp_password)
-            server.send_message(email_message)
+        resend.api_key = resend_api_key
+
+        response = resend.Emails.send({
+            "from": sender_address,
+            "to": [receiver_email],
+            "subject": f"PhishGuard AI Contact: {subject}",
+            "reply_to": sender_email,
+            "text": email_content
+        })
+
+        if not response:
+            raise RuntimeError("Resend returned an empty response.")
+
+        app.logger.info("Contact email accepted by Resend.")
+
         return jsonify({
             "success": True,
             "message": "Your message has been submitted successfully!"
         }), 200
-    except (smtplib.SMTPException, OSError):
+
+    except Exception:
         app.logger.exception("Contact email delivery failed.")
         return jsonify({
             "success": False,
