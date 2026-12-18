@@ -23,11 +23,20 @@ const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const db = getFirestore(app);
 export const googleProvider = new GoogleAuthProvider();
+googleProvider.addScope("email");
+googleProvider.setCustomParameters({
+    prompt: "select_account"
+});
 
 // Wait until Firebase restores the saved login session.
 export function waitForAuth() {
     return new Promise((resolve) => {
         const unsubscribe = onAuthStateChanged(auth, (user) => {
+            if (user) {
+                console.log("Firebase UID:", user.uid);
+                console.log("Firebase Email:", user.email);
+                console.log("Provider Data:", user.providerData);
+            }
             unsubscribe();
             resolve(user);
         });

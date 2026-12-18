@@ -188,6 +188,7 @@ document.getElementById("logoutBtn").addEventListener("click", async () => {
 });
 
 // Initialize dashboard after Firebase authentication is ready
+
 async function initializeDashboard() {
     try {
         const user = await waitForAuth();
@@ -197,8 +198,27 @@ async function initializeDashboard() {
             return;
         }
 
-        signedInUser = user;
-        userEmail.textContent = user.email || "Google account signed in";
+        // Refresh the Firebase user information.
+        await user.reload();
+
+        const currentUser = auth.currentUser || user;
+        signedInUser = currentUser;
+
+        // Get email from Firebase user or Google provider profile.
+        const googleProvider = currentUser.providerData.find(
+            provider => provider.providerId === "google.com"
+        );
+
+        const email =
+            currentUser.email ||
+            googleProvider?.email;
+
+        userEmail.textContent = email || "Email unavailable";
+
+        // Diagnostic information.
+        console.log("Firebase email:", currentUser.email);
+        console.log("Google provider:", googleProvider);
+        console.log("Final dashboard email:", email);
 
         await Promise.all([
             loadStatistics(),
@@ -206,7 +226,9 @@ async function initializeDashboard() {
         ]);
 
     } catch (error) {
-        userEmail.textContent = error.message;
+        console.error("Dashboard initialization error:", error);
+
+        userEmail.textContent = "Unable to load account information";
 
         document.getElementById("totalScans").textContent = "—";
         document.getElementById("phishingScans").textContent = "—";
@@ -214,7 +236,9 @@ async function initializeDashboard() {
 
         historyMessage.textContent = error.message;
         historyMessage.classList.add("error-message");
+        historyMessage.hidden = false;
     }
 }
 
 initializeDashboard();
+
